@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DG CENTER - PANÈL DIREKTÈ MASHIN</title>
+
+    <!-- SDK Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: #f8fafc; color: #0f172a; padding: 10px; font-size: 14px; }
+
+        /* EKRAN KONEKSYON DESIGN MODÈN POU TELEFÒN */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); 
+            display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 15px;
+        }
+        .login-box {
+            background: #ffffff; padding: 25px 20px; border-radius: 16px; width: 100%; max-width: 360px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); text-align: center;
+        }
+
+        header { 
+            background: #0f172a; color: white; padding: 12px 15px; border-radius: 12px; margin-bottom: 12px; 
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        h1 { font-size: 15px; font-weight: 800; color: #38bdf8; letter-spacing: 0.5px; }
+
+        /* GRID POU MOBIL AK ÒDINATÈ */
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .card-title { font-size: 12px; font-weight: 800; color: #1e3a8a; margin-bottom: 10px; text-transform: uppercase; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px; letter-spacing: 0.5px; }
+
+        input, select { 
+            width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; 
+            margin-bottom: 10px; font-weight: 600; font-size: 14px; background: #f8fafc;
+            outline: none; transition: border-color 0.2s;
+        }
+        input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
+        
+        button { 
+            width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; 
+            cursor: pointer; color: white; font-size: 13px; transition: transform 0.1s, opacity 0.2s; 
+            display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+        button:active { transform: scale(0.98); }
+        button:hover { opacity: 0.95; }
+        .btn-blue { background: #2563eb; }
+        .btn-red { background: #dc2626; }
+        .btn-green { background: #16a34a; }
+        .btn-yellow { background: #d97706; }
+        .btn-dark { background: #334155; }
+
+        /* TABLO OPTIMIZE POU SWIPE SOU TELEFÒN */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; border: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 520px; background: white; }
+        th, td { border: 1px solid #f1f5f9; padding: 10px 8px; text-align: left; }
+        th { background: #f1f5f9; color: #475569; font-weight: 700; }
+        
+        .stat-box { font-size: 20px; font-weight: 900; color: #16a34a; text-align: center; padding: 12px; background: #f0fdf4; border-radius: 10px; border: 1px solid #bbf7d0; }
+        .winner-card { background: #dcfce7; border: 1px solid #22c55e; border-radius: 10px; padding: 10px; margin-top: 8px; font-size: 12px; }
+        .vendeur-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12px; gap: 8px; }
+        .badge-locked { background: #fef2f2; color: #991b1b; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 10px; display: inline-block; }
+        .badge-active { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 10px; display: inline-block; }
+        .badge-blocked { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 10px; display: inline-block; }
+
+        /* DISPOZISYON SPECIAL TELEFÒN */
+        @media (max-width: 480px) {
+            body { padding: 6px; }
+            header { padding: 10px; }
+            h1 { font-size: 13px; }
+            .card { padding: 10px; }
+            .flex-mobile-stack { flex-direction: column !important; }
+            .flex-mobile-stack button { width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- EKRAN KONEKSYON TELEFÒN/ÒDINATÈ -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2 style="color: #1e3a8a; margin-bottom: 4px; font-size: 22px; font-weight: 900;">📱 DG CENTER</h2>
+            <p style="font-size: 12px; color: #64748b; margin-bottom: 18px;">Panèl Direksyon ak Telefòn Vendè</p>
+            <input type="text" id="login-user" placeholder="Kòd Vendè oswa User Direksyon" style="text-transform: lowercase;">
+            <input type="password" id="login-pass" placeholder="Mot de passe">
+            <button class="btn-blue" onclick="verifierConnexion()">KONEKTE KOUNYE A</button>
+            <p id="login-error" style="color:#dc2626; font-size:12px; margin-top:12px; font-weight:bold; display:none;">❌ Idantifyan yo pa bon oswa kont la bloke!</p>
+        </div>
+    </div>
+
+    <!-- MAIN PANEL DIREKTÈ (TOUCH & MOBILE READY) -->
+    <div id="main-panel" style="display: none;">
+        <header>
+            <h1>👑 DG CENTER - DIREKTÈ</h1>
+            <button onclick="seDeconnecter()" style="width: auto; padding: 6px 12px; background: #dc2626; font-size:11px;">Dekonekte</button>
+        </header>
+
+        <!-- PARAMÈT HEADER FICH AK RÈGLES -->
+        <div class="card" style="margin-bottom: 12px;">
+            <div class="card-title">📝 Non ak Entèt Fich (Imprimerie)</div>
+            <div class="flex-mobile-stack" style="display: flex; gap: 8px;">
+                <input type="text" id="nom-entete-fiche" placeholder="Non ki pou parèt anwo fich la" value="DG CENTER LOTTERY" style="margin-bottom: 0;">
+                <button class="btn-blue" style="width: 140px; min-width: 120px;" onclick="sauvegarderEntete()">Sove Nom</button>
+            </div>
+            <p style="font-size: 11px; color: #64748b; margin-top: 6px;">⚠️ Règleman anilasyon: Vendè ap gen <b>5 Minit sèlman</b> pou anile yon fich apre li fin fè l.</p>
+        </div>
+
+        <!-- STATISTIK AK RAPÒ FINANSYÈ -->
+        <div class="grid-container">
+            <div class="card">
+                <div class="card-title">💰 Balance Pèfòmans Zòn Nan</div>
+                <div class="stat-box" id="total-general">0.00 HTG</div>
+                <div style="margin-top:10px; font-size:12px; line-height: 1.6;">
+                    <p style="color:#2563eb; display:flex; justify-content:space-between;"><span>Total Komisyon Vendè:</span> <b id="total-komisyon">0.00 HTG</b></p>
+                    <p style="color:#dc2626; display:flex; justify-content:space-between;"><span>Total Kòb Genyen Peye:</span> <b id="total-gaye">0.00 HTG</b></p>
+                    <hr style="margin:6px 0; border:0; border-top:1px solid #e2e8f0;">
+                    <p style="color:#16a34a; font-weight:bold; display:flex; justify-content:space-between; font-size:13px;"><span>Bèfnis Nèt Banque:</span> <b id="benefice-net">0.00 HTG</b></p>
+                </div>
+            </div>
+
+            <!-- GESTION VENDEUR -->
+            <div class="card">
+                <div class="card-title">👤 Ajoute Plizyè Vendè / Kont Yo</div>
+                <input type="text" id="v-nom" placeholder="Non Vendè A">
+                <input type="text" id="v-code" placeholder="Kòd Vendè (Eks: DG-101, DG-102)">
+                <input type="password" id="v-pass" placeholder="Mot de Passe Koneksyon Telefòn">
+                <input type="tel" id="v-phone" placeholder="Nimewo Telefòn Vendè A">
+                <input type="number" id="v-pousantaaj" placeholder="Pousantaj Komisyon % (Eks: 10)">
+                <button class="btn-blue" onclick="ajouterVendeur()">Sove Vendè Sa A</button>
+            </div>
+
+            <!-- LIMIT BOUL -->
+            <div class="card">
+                <div class="card-title">🚫 Bloke Boul / Limit Kòb (Plafond)</div>
+                <input type="text" id="boul-target" placeholder="Boul la (Eks: 47)">
+                <input type="number" id="boul-limite" placeholder="Plafond Kòb (Mete 0 pou BLOKE L)">
+                <button class="btn-yellow" onclick="bloquerLimiteBoul()">Fikse Limit / Bloke</button>
+            </div>
+        </div>
+
+        <!-- KALANDRIYE PA LÈ AUTOMATIK -->
+        <div class="card" style="margin-bottom: 12px;">
+            <div class="card-title">⏰ Kalandriye Tiraj Otomatik (Horaires Système)</div>
+            <button class="btn-dark" onclick="initialiserHorairesAutomatiques()" style="margin-bottom: 10px;">⚡ Sync Tout Lè Tiraj Yo Sou Sèvè A</button>
+            <div style="font-size: 11px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; color: #334155;">
+                <div><b>Georgia AM:</b> Ouvè 01:00 AM | Fèmen 12:25 PM</div>
+                <div><b>Georgia Soir:</b> Ouvè 12:30 PM | Fèmen 06:50 PM</div>
+                <div><b>Georgia Night:</b> Ouvè 08:45 PM | Fèmen 11:25 PM</div>
+                <div><b>Florida Midi:</b> Fèmen 01:25 PM</div>
+                <div><b>Florida Soir:</b> Fèmen 09:42 PM</div>
+                <div><b>NY Midi:</b> Fèmen 02:25 PM</div>
+                <div><b>NY Soir:</b> Fèmen 10:25 PM</div>
+                <div><b>Tennessee AM:</b> Fèmen 10:10 AM</div>
+                <div><b>Tennessee Soir:</b> Fèmen 06:10 PM</div>
+                <div><b>Texas AM:</b> Fèmen 10:50 AM</div>
+                <div><b>Texas Soir:</b> Fèmen 06:50 PM</div>
+            </div>
+        </div>
+
+        <div class="grid-container">
+            <!-- RESULTAT -->
+            <div class="card">
+                <div class="card-title">🎲 Antre Rezilta Tiraj</div>
+                <select id="tiraj-nom">
+                    <option value="Georgia AM">Georgia AM</option>
+                    <option value="Georgia Soir">Georgia Soir</option>
+                    <option value="Georgia Night">Georgia Night</option>
+                    <option value="Florida Midi">Florida Midi</option>
+                    <option value="Florida Soir">Florida Soir</option>
+                    <option value="NY Midi">NY Midi</option>
+                    <option value="NY Soir">NY Soir</option>
+                    <option value="Tennessee AM">Tennessee AM</option>
+                    <option value="Tennessee Soir">Tennessee Soir</option>
+                    <option value="Texas AM">Texas AM</option>
+                    <option value="Texas Soir">Texas Soir</option>
+                </select>
+                <input type="text" id="boul-gagnant" placeholder="3 Boul yo ak espas (Eks: 47 26 89)">
+                <button class="btn-green" onclick="ajouterBoulGagnantEtCalculer()">Kalkile Fich ki Genyen Yo</button>
+            </div>
+
+            <!-- VENDEUR LIST -->
+            <div class="card">
+                <div class="card-title">📱 Lis Tout Vendè Kreyatif Yo</div>
+                <div id="liste-vendeurs-status"></div>
+            </div>
+        </div>
+
+        <!-- WINNERS LIST -->
+        <div class="card" style="margin-bottom: 12px; border: 2px solid #16a34a;">
+            <div class="card-title" style="color: #16a34a;">🏆 Lis Fich Ki Genyen</div>
+            <div id="liste-gagnants">
+                <p style="font-size: 11px; color: #64748b;">Antre rezilta yo anwo a pou w wè ganyan yo.</p>
+            </div>
+        </div>
+
+        <!-- TABLEAU DES FICHES -->
+        <div class="card">
+            <div class="card-title">📄 Tout Fich Ak Dwa Anilasyon (Limit 5 Minit)</div>
+            <input type="text" id="search-fiche" placeholder="Chèche yon kòd fich..." onkeyup="chercherFiche()">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date/Lè Sèvè</th>
+                            <th>Kòd Fich</th>
+                            <th>Vendè</th>
+                            <th>Tiraj</th>
+                            <th>Boul/Montan</th>
+                            <th>Aksyon Anilasyon</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fiches-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- EKRAN ESPAS TELEFÒN VENDÈ -->
+    <div id="vendeur-panel" style="display: none;">
+        <header>
+            <h1 id="vendeur-header-title">📱 ESPAS VENDÈ</h1>
+            <button onclick="seDeconnecter()" style="width: auto; padding: 6px 12px; background: #dc2626; font-size:11px;">Dekonekte</button>
+        </header>
+        <div class="card">
+            <div class="card-title">🎟️ Antre Fich Pou Kliyantèl</div>
+            <p style="font-size: 12px; margin-bottom: 10px;">Byenveni <b id="vendeur-name-display" style="color:#2563eb;"></b>!</p>
+            <select id="vendeur-tiraj-select">
+                <option value="Georgia AM">Georgia AM</option>
+                <option value="Georgia Soir">Georgia Soir</option>
+                <option value="Georgia Night">Georgia Night</option>
+                <option value="Florida Midi">Florida Midi</option>
+                <option value="Florida Soir">Florida Soir</option>
+                <option value="NY Midi">NY Midi</option>
+                <option value="NY Soir">NY Soir</option>
+                <option value="Tennessee AM">Tennessee AM</option>
+                <option value="Tennessee Soir">Tennessee Soir</option>
+                <option value="Texas AM">Texas AM</option>
+                <option value="Texas Soir">Texas Soir</option>
+            </select>
+            <input type="text" id="vendeur-boul" placeholder="Boul yo (Eks: 47)">
+            <input type="number" id="vendeur-montant" placeholder="Montan HTG">
+            <button class="btn-green" onclick="vendeurCreerFiche()">ENPRIME / VENDFICH SA A</button>
+        </div>
+        <div class="card" style="margin-top: 12px;">
+            <div class="card-title">📋 Istwa Fich Ou Yo Li Sove</div>
+            <div id="vendeur-fiches-history" style="font-size: 12px;"></div>
+        </div>
+    </div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // 1. FIREBASE INIT
+    const firebaseConfig = { databaseURL: "https://dg-center-default-rtdb.firebaseio.com/" };
+    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+    const database = firebase.database();
+
+    let allFiches = [];
+    let allVendeurs = {};
+    let totalGayePeye = 0;
+    let currentUserSession = null;
+
+    // 2. KONEKSYON AVÈK TELEFÒN OWA ÒDINATÈ POU DIREKTÈ AK VENDÈ
+    function verifierConnexion() {
+        const u = document.getElementById('login-user').value.trim().toLowerCase();
+        const p = document.getElementById('login-pass').value.trim();
+        const errorMsg = document.getElementById('login-error');
+
+        // Direksyon (Koneksyon Direktè sou Telefòn oswa Òdinatè)
+        if (u === "dodjimotion" && p === "1234") {
+            sessionStorage.setItem('userType', 'admin');
+            afficherInterface('admin');
+            return;
+        }
+
+        // Koneksyon Vendè sou telefòn
+        database.ref('vendeurs').once('value', (snap) => {
+            const vendeurs = snap.val() || {};
+            let trouve = false;
+
+            for (let code in vendeurs) {
+                let v = vendeurs[code];
+                if ((v.code.toLowerCase() === u || v.nom.toLowerCase() === u) && v.password === p) {
+                    if (!v.actif) {
+                        alert('❌ Kont sa a bloke pa direksyon an!');
+                        return;
+                    }
+                    trouve = true;
+                    currentUserSession = v;
+                    sessionStorage.setItem('userType', 'vendeur');
+                    sessionStorage.setItem('vendeurData', JSON.stringify(v));
+                    afficherInterface('vendeur');
+                    break;
+                }
+            }
+
+            if (!trouve) {
+                errorMsg.style.display = 'block';
+            }
+        });
+    }
+
+    function afficherInterface(type) {
+        document.getElementById('login-screen').style.setProperty('display', 'none', 'important');
+        if (type === 'admin') {
+            document.getElementById('main-panel').style.display = 'block';
+            document.getElementById('vendeur-panel').style.display = 'none';
+        } else if (type === 'vendeur') {
+            document.getElementById('main-panel').style.display = 'none';
+            document.getElementById('vendeur-panel').style.display = 'block';
+            const vData = currentUserSession || JSON.parse(sessionStorage.getItem('vendeurData'));
+            document.getElementById('vendeur-name-display').innerText = vData.nom + " (" + vData.code + ")";
+            chargerHistoriqueVendeur(vData.code);
+        }
+    }
+
+    function seDeconnecter() {
+        sessionStorage.clear();
+        localStorage.removeItem('isLoggedInDG');
+        location.reload();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const userType = sessionStorage.getItem('userType');
+        if (userType === 'admin') {
+            afficherInterface('admin');
+        } else if (userType === 'vendeur') {
+            currentUserSession = JSON.parse(sessionStorage.getItem('vendeurData'));
+            afficherInterface('vendeur');
+        }
+    });
+
+    // 3. SOVE ENTÈT FICH
+    function sauvegarderEntete() {
+        const entete = document.getElementById('nom-entete-fiche').value.trim();
+        database.ref('config/nom_entete').set(entete).then(() => alert('✅ Nom fich la sove!'));
+    }
+
+    // 4. CHAJMAN HORAIRES AUTOMATIQUES
+    function initialiserHorairesAutomatiques() {
+        const horaires = {
+            "Georgia AM": { ouverture: "01:00", fermeture: "12:25" },
+            "Georgia Soir": { ouverture: "12:30", fermeture: "18:50" },
+            "Georgia Night": { ouverture: "20:45", fermeture: "23:25" },
+            "Florida Midi": { ouverture: "01:00", fermeture: "13:25" },
+            "Florida Soir": { ouverture: "01:00", fermeture: "21:42" },
+            "NY Midi": { ouverture: "01:00", fermeture: "14:25" },
+            "NY Soir": { ouverture: "01:00", fermeture: "22:25" },
+            "Tennessee AM": { ouverture: "01:00", fermeture: "10:10" },
+            "Tennessee Soir": { ouverture: "01:00", fermeture: "18:10" },
+            "Texas AM": { ouverture: "01:00", fermeture: "10:50" },
+            "Texas Soir": { ouverture: "01:00", fermeture: "18:50" }
+        };
+
+        database.ref('horaires_tirages').set(horaires)
+            .then(() => alert('⚡ Tout Lè Tiraj Maten ak Aswè Sycronize Otomatikman!'));
+    }
+
+    // 5. AJOUTE PLIZYÈ VENDÈ AK MPAS SOU TELEFÒN
+    function ajouterVendeur() {
+        const nom = document.getElementById('v-nom').value.trim();
+        const code = document.getElementById('v-code').value.trim().toUpperCase();
+        const pass = document.getElementById('v-pass').value.trim();
+        const phone = document.getElementById('v-phone').value.trim();
+        const pousantaaj = parseFloat(document.getElementById('v-pousantaaj').value) || 10;
+
+        if (!nom || !code || !phone || !pass) { alert('Ranpli tout chan yo ansanm ak mot de passe telefòn la!'); return; }
+
+        database.ref('vendeurs/' + code).set({
+            nom: nom, code: code, password: pass, telephone: phone, pousantaaj: pousantaaj, actif: true
+        }).then(() => {
+            alert('✅ Vendè ' + nom + ' (' + code + ') sove avèk siksè!');
+            document.getElementById('v-nom').value = '';
+            document.getElementById('v-code').value = '';
+            document.getElementById('v-pass').value = '';
+            document.getElementById('v-phone').value = '';
+            document.getElementById('v-pousantaaj').value = '';
+        });
+    }
+
+    function toggleVendeur(code, statusActuel) {
+        database.ref('vendeurs/' + code).update({ actif: !statusActuel });
+    }
+
+    // 6. LIMIT BOUL
+    function bloquerLimiteBoul() {
+        const boul = document.getElementById('boul-target').value.trim();
+        const limite = document.getElementById('boul-limite').value;
+        if (!boul || limite === '') { alert('Mete boul la ak limit la!'); return; }
+
+        database.ref('limites_boules/' + boul).set({ maxMontant: parseFloat(limite) })
+            .then(() => alert(`⚠️ Konfigirasyon mete sou boul ${boul}`));
+    }
+
+    // 7. REALTIME DATA DIREKSYON
+    database.ref('vendeurs').on('value', (snap) => {
+        allVendeurs = snap.val() || {};
+        const divStatus = document.getElementById('liste-vendeurs-status');
+        if (!divStatus) return;
+        divStatus.innerHTML = '';
+        for (let code in allVendeurs) {
+            let v = allVendeurs[code];
+            divStatus.innerHTML += `
+                <div class="vendeur-row">
+                    <div>
+                        <b>${v.nom}</b> (${v.code}) - ${v.pousantaaj || 10}% <br>
+                        <span style="font-size:10px; color:#64748b;">Mpas: ${v.password || '1234'} | Tel: ${v.telephone}</span>
+                    </div>
+                    <div>
+                        ${v.actif ? '<span class="badge-active">AKTIF</span>' : '<span class="badge-blocked">BLOKE</span>'}
+                        <button class="${v.actif ? 'btn-red' : 'btn-green'}" style="width:auto; padding:4px 8px; margin-left:5px; font-size:10px; display:inline-flex;" onclick="toggleVendeur('${v.code}', ${v.actif})">
+                            ${v.actif ? 'Bloke' : 'Debloke'}
+                        </button>
+                    </div>
+                </div>`;
+        }
+    });
+
+    database.ref('fiches_ventes').on('value', (snapshot) => {
+        const tableBody = document.getElementById('fiches-table-body');
+        if (!tableBody) return;
+        tableBody.innerHTML = '';
+        allFiches = [];
+
+        snapshot.forEach((child) => {
+            const fiche = child.val();
+            fiche.id = child.key;
+            allFiches.push(fiche);
+            afficherFicheRow(fiche);
+        });
+
+        recalculerComptabilite();
+    });
+
+    function afficherFicheRow(fiche) {
+        const tableBody = document.getElementById('fiches-table-body');
+        if (!tableBody) return;
+        const tempsActuel = new Date().getTime();
+        const tempsFiche = fiche.timestamp || 0;
+        const diffMinutes = (tempsActuel - tempsFiche) / (1000 * 60);
+
+        let boutonAnulation = "";
+        if (diffMinutes <= 5) {
+            boutonAnulation = `<button class="btn-red" style="padding: 4px 6px; font-size:10px;" onclick="anullerFiche('${fiche.id}')">❌ ANILE (5m)</button>`;
+        } else {
+            boutonAnulation = `<span class="badge-locked">🔒 Fèmen</span>`;
+        }
+
+        const row = `
+            <tr>
+                <td>${fiche.dateHeure || 'N/A'}</td>
+                <td><b>#${fiche.id.slice(-6)}</b></td>
+                <td><b>${fiche.vendeurNom}</b> (${fiche.vendeurCode})</td>
+                <td>${fiche.tiraj}</td>
+                <td><b>${fiche.boul}</b> -> ${fiche.montant} HTG</td>
+                <td>${boutonAnulation}</td>
+            </tr>
+        `;
+        tableBody.innerHTML += row;
+    }
+
+    function anullerFiche(idFiche) {
+        const fiche = allFiches.find(f => f.id === idFiche);
+        if (!fiche) return;
+
+        const tempsActuel = new Date().getTime();
+        const diffMinutes = (tempsActuel - (fiche.timestamp || 0)) / (1000 * 60);
+
+        if (diffMinutes > 5) {
+            alert('❌ Fich sa a gen plis pase 5 minit, ou pa ka anile l!');
+            return;
+        }
+
+        if (confirm('Èske ou vle anile fich sa a vre?')) {
+            database.ref('fiches_ventes/' + idFiche).remove()
+                .then(() => alert('✅ Fich la anile!'));
+        }
+    }
+
+    function ajouterBoulGagnantEtCalculer() {
+        const tiraj = document.getElementById('tiraj-nom').value;
+        const inputBoul = document.getElementById('boul-gagnant').value.trim();
+        const boules = inputBoul.split(/[\s-]+/).filter(b => b !== "");
+
+        if (boules.length < 3) { alert('Antre 3 boul yo ak espas!'); return; }
+
+        const [b1, b2, b3] = boules;
+        database.ref('resultats/' + tiraj).set({ premier: b1, second: b2, troisieme: b3, date: new Date().toLocaleDateString() });
+
+        const containerGagnants = document.getElementById('liste-gagnants');
+        containerGagnants.innerHTML = '';
+        let countWinners = 0;
+        totalGayePeye = 0;
+
+        allFiches.forEach(fiche => {
+            if (fiche.tiraj === tiraj) {
+                let gainTotal = 0;
+                let detay = [];
+
+                if (fiche.boul === b1) { gainTotal += fiche.montant * 60; detay.push(`1è Lot: ${fiche.montant*60} HTG`); }
+                if (fiche.boul === b2) { gainTotal += fiche.montant * 20; detay.push(`2è Lot: ${fiche.montant*20} HTG`); }
+                if (fiche.boul === b3) { gainTotal += fiche.montant * 10; detay.push(`3è Lot: ${fiche.montant*10} HTG`); }
+
+                if (gainTotal > 0) {
+                    countWinners++;
+                    totalGayePeye += gainTotal;
+                    containerGagnants.innerHTML += `
+                        <div class="winner-card">
+                            <b>Vendè:</b> ${fiche.vendeurNom} (${fiche.vendeurCode}) | <b>Fich:</b> #${fiche.id.slice(-5)}<br>
+                            <b>Boul:</b> ${fiche.boul} | <b>Joue:</b> ${fiche.montant} HTG<br>
+                            <span><b>Detay:</b> ${detay.join(' | ')}</span>
+                            <div style="font-weight:900; color:#16a34a; margin-top:3px;">
+                                TOTAL POU PEYE: ${gainTotal.toFixed(2)} HTG
+                            </div>
+                        </div>`;
+                }
+            }
+        });
+
+        if (countWinners === 0) { containerGagnants.innerHTML = `<p style="font-size:12px; color:#dc2626;">❌ Okenn ganyan pou ${tiraj}.</p>`; }
+        recalculerComptabilite();
+    }
+
+    function recalculerComptabilite() {
+        let totalGeneral = 0;
+        let totalKomisyon = 0;
+
+        allFiches.forEach(f => {
+            totalGeneral += f.montant;
+            let pousantaaj = (allVendeurs[f.vendeurCode] && allVendeurs[f.vendeurCode].pousantaaj) ? allVendeurs[f.vendeurCode].pousantaaj : 10;
+            totalKomisyon += (f.montant * pousantaaj) / 100;
+        });
+
+        let beneficeNet = totalGeneral - totalKomisyon - totalGayePeye;
+
+        if (document.getElementById('total-general')) document.getElementById('total-general').innerText = totalGeneral.toFixed(2) + " HTG";
+        if (document.getElementById('total-komisyon')) document.getElementById('total-komisyon').innerText = totalKomisyon.toFixed(2) + " HTG";
+        if (document.getElementById('total-gaye')) document.getElementById('total-gaye').innerText = totalGayePeye.toFixed(2) + " HTG";
+        if (document.getElementById('benefice-net')) document.getElementById('benefice-net').innerText = beneficeNet.toFixed(2) + " HTG";
+    }
+
+    function chercherFiche() {
+        let input = document.getElementById('search-fiche').value.toLowerCase();
+        const tableBody = document.getElementById('fiches-table-body');
+        tableBody.innerHTML = '';
+        allFiches.filter(f => f.id.toLowerCase().includes(input) || f.vendeurNom.toLowerCase().includes(input))
+                  .forEach(f => afficherFicheRow(f));
+    }
+
+    // 8. FONKSYON VENDÈ LÈ LI SOU TELEFÒN
+    function vendeurCreerFiche() {
+        const vData = currentUserSession || JSON.parse(sessionStorage.getItem('vendeurData'));
+        const tiraj = document.getElementById('vendeur-tiraj-select').value;
+        const boul = document.getElementById('vendeur-boul').value.trim();
+        const montant = parseFloat(document.getElementById('vendeur-montant').value);
+
+        if (!boul || isNaN(montant) || montant <= 0) {
+            alert('Antre yon boul valid ak yon montan!');
+            return;
+        }
+
+        const now = new Date();
+        const newFiche = {
+            vendeurCode: vData.code,
+            vendeurNom: vData.nom,
+            tiraj: tiraj,
+            boul: boul,
+            montant: montant,
+            timestamp: now.getTime(),
+            dateHeure: now.toLocaleDateString() + ' ' + now.toLocaleTimeString()
+        };
+
+        database.ref('fiches_ventes').push(newFiche).then(() => {
+            alert('✅ Fich Vandi avèk siksè!');
+            document.getElementById('vendeur-boul').value = '';
+            document.getElementById('vendeur-montant').value = '';
+        });
+    }
+
+    function chargerHistoriqueVendeur(codeVendeur) {
+        database.ref('fiches_ventes').on('value', (snap) => {
+            const histDiv = document.getElementById('vendeur-fiches-history');
+            if (!histDiv) return;
+            histDiv.innerHTML = '';
+            snap.forEach(child => {
+                let f = child.val();
+                if (f.vendeurCode === codeVendeur) {
+                    histDiv.innerHTML += `
+                        <div style="border-bottom: 1px solid #e2e8f0; padding: 6px 0;">
+                            <b>#${child.key.slice(-5)}</b> - ${f.tiraj} | Boul: <b>${f.boul}</b> (${f.montant} HTG)
+                            <br><span style="font-size:10px; color:#64748b;">${f.dateHeure}</span>
+                        </div>`;
+                }
+            });
+        });
+    }
+</script>
+</body>
+</html>
